@@ -9,7 +9,10 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "ollama>=0.6.3",
+    "pandas>=3.1.2",
     "pydantic>=2.14.1",
+    "tiktoken>=0.14.0",
+    "tokenizers>=0.23.3",
 ]
 
 [project.scripts]

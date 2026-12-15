@@ -1,4 +1,3 @@
-# tests/test_client.py
 from types import SimpleNamespace
 
 import pytest
