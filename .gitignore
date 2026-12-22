@@ -10,3 +10,8 @@ wheels/
 .venv
 runs/
 photos/
+
+
+data/photos_raw/
+data/photos_dev/
+runs/extractions/
