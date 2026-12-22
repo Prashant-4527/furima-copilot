@@ -41,3 +41,13 @@ def test_max_tokens_is_sent_only_when_given():
     client.generate("hi", temperature=0.7, max_tokens=5)
     assert fake.calls[0]["options"] == {"temperature": 0.0}
     assert fake.calls[1]["options"] == {"temperature": 0.7, "num_predict": 5}
+
+
+def test_json_schema_is_sent_as_format():
+    fake = FakeOllama()
+    client = OllamaClient("m", client=fake)
+    schema = {"type": "object"}
+    client.generate("hi", json_schema=schema)
+    client.generate("hi")
+    assert fake.calls[0]["format"] == schema
+    assert fake.calls[1]["format"] is None

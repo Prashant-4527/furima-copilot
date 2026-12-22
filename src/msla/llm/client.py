@@ -18,6 +18,7 @@ class LLMClient(Protocol):
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
+        json_schema: dict | None = None
     ) -> LLMResult: ...
 
 
@@ -33,6 +34,7 @@ class OllamaClient:
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
+        json_schema: dict | None = None
     ) -> LLMResult:
         options: dict[str, float | int] = {"temperature": temperature}
         if max_tokens is not None:
@@ -43,7 +45,10 @@ class OllamaClient:
             message["images"] = images
 
         response = self._client.chat(
-            model=self.model, messages=[message], options=options
+            model=self.model,
+            messages=[message],
+            options=options,
+            format=json_schema,
         )
         return LLMResult(
             text=response.message.content or "",
