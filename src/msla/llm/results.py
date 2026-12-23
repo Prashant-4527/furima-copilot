@@ -1,4 +1,5 @@
 """Plain data containers returned by every model call."""
+
 from dataclasses import dataclass
 
 

@@ -1,4 +1,5 @@
 """A thin, testable wrapper around the Ollama client."""
+
 from typing import Protocol
 
 import ollama
@@ -18,7 +19,7 @@ class LLMClient(Protocol):
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
-        json_schema: dict | None = None
+        json_schema: dict | None = None,
     ) -> LLMResult: ...
 
 
@@ -34,7 +35,7 @@ class OllamaClient:
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
-        json_schema: dict | None = None
+        json_schema: dict | None = None,
     ) -> LLMResult:
         options: dict[str, float | int] = {"temperature": temperature}
         if max_tokens is not None:

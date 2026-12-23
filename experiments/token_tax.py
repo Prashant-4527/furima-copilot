@@ -1,4 +1,5 @@
 """How many tokens does the same listing cost in English and in Japanese?"""
+
 import json
 from pathlib import Path
 

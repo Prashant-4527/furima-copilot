@@ -2,7 +2,13 @@ import pytest
 
 from msla.llm.pricing import Price, estimate_cost
 
-PRICE = Price("test", input_per_million=1.0, output_per_million=4.0, as_of="2026-01-01", source="n/a")
+PRICE = Price(
+    "test",
+    input_per_million=1.0,
+    output_per_million=4.0,
+    as_of="2026-01-01",
+    source="n/a",
+)
 
 
 def test_estimate_cost_adds_input_and_output():

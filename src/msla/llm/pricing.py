@@ -1,4 +1,5 @@
 """Reference prices: turn token counts into 'what would this cost on a paid API'."""
+
 from dataclasses import dataclass
 
 TOKENS_PER_PRICE_UNIT = 1_000_000
