@@ -1,6 +1,39 @@
 # Development log
 
-Newest first.
+## 2026-12-23
+
+**Did**
+- Added an experiment comparing JSON Schema-constrained generation with prompt-specified JSON generation.
+- Used the Qwen3-VL 4B Instruct model in the experiment.
+- Tested extraction behavior with structured and unstructured generation settings.
+
+**Learned**
+- Prompt instructions and constrained generation are different approaches.
+- The extraction pipeline can validate model responses independently of the generation method.
+- A valid structure does not necessarily mean that the extracted facts are correct.
+
+**Next**
+- Run the experiment on a consistent set of item photos.
+- Compare parsing success, latency and token usage.
+- Review the experiment labels to make the comparison precise.
+
+## 2026-12-22
+
+**Did**
+- Introduced the LLM client interface and its Ollama implementation.
+- Added tests for model-client behavior.
+- Defined and tested the typed item-facts schema.
+- Added test helpers to make validation tests easier to maintain.
+
+**Learned**
+- A fake model client allows application behavior to be tested without running actual model inference.
+- Pydantic can enforce field constraints and custom validation rules.
+- Missing information needs an explicit representation rather than relying on free-form text.
+
+**Next**
+- Continue testing vision extraction.
+- Compare structured generation with prompt-specified JSON.
+- Improve architecture documentation.
 
 ## 2026-11-03
 

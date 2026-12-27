@@ -1,2 +1,5 @@
 def main() -> None:
-    print("Hello from mercari-smart-listing-agent!")
+    print(
+        "Furima Copilot development scaffold. "
+        "The listing workflow is not implemented yet."
+    )
