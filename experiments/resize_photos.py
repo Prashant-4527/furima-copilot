@@ -17,7 +17,9 @@ def main() -> None:
             continue
         with Image.open(src) as img:
             img = ImageOps.exif_transpose(img)  # phones store rotation as metadata
-            img.thumbnail((LONG_SIDE, LONG_SIDE))  # shrinks in place, keeps the aspect ratio
+            img.thumbnail(
+                (LONG_SIDE, LONG_SIDE)
+            )  # shrinks in place, keeps the aspect ratio
             img.convert("RGB").save(DEV / f"{src.stem}.jpg", quality=90)
         print("saved", DEV / f"{src.stem}.jpg")
 

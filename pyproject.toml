@@ -1,10 +1,10 @@
 [project]
 name = "mercari-smart-listing-agent"
 version = "0.1.0"
-description = "Add your description here"
+description = "A local-first Japanese listing assistant that helps sellers turn item photos and confirmed facts into editable listing drafts."
 readme = "README.md"
 authors = [
-    { name = "Rintaro", email = "Prashantsulaniya04@gmail.com" }
+    { name = "Prashant", email = "Prashantsulaniya04@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
