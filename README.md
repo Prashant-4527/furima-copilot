@@ -1,86 +1,132 @@
 # Furima Copilot
 
-**A local-first AI assistant for drafting Japanese second-hand marketplace listings.**
+**A local-first AI assistant for turning second-hand item photos and seller-confirmed details into editable Japanese marketplace listings.**
 
-Furima Copilot is an independent learning and portfolio project exploring how a seller can turn an item photo and confirmed item details into a clear, editable Japanese listing draft.
+Furima Copilot is an independent AI engineering portfolio project. It explores a practical question: how can a vision-language model help describe a second-hand item without quietly inventing its brand, size, material, or condition?
 
-The goal is not simply to make an LLM write fluent copy. The system should avoid inventing details, make uncertainty visible, validate what it generates, and keep the seller in control.
+The design emphasizes evidence-backed extraction, explicit uncertainty, typed validation, local inference, and seller review.
 
-> **Project status: Early development.** The repository currently contains the initial Python package scaffold and product requirements. The end-to-end listing workflow, model inference, validation pipeline, and evaluation suite are planned work—not implemented features yet.
+> **Project status: Early development — extraction foundation implemented; end-to-end listing workflow and systematic evaluation are still in progress.**
 
-This is an independent project and is **not affiliated with, endorsed by, or an official integration for Mercari**.
+This project is independent and is **not affiliated with, endorsed by, or an official integration for Mercari**.
 
 ## The problem
 
-Writing a useful second-hand listing in Japanese can be difficult when a seller is unsure how to describe an item. A generative model can also produce plausible but unsupported details—for example, an unverified brand, size, material, or condition.
+A photo can reveal useful item attributes, but it cannot reliably establish every detail a buyer needs. A model may produce plausible descriptions that are not supported by the image. Valid JSON alone does not solve this: structurally correct output can still contain incorrect facts.
 
-Furima Copilot aims to reduce drafting effort without treating a model's guesses as facts.
+Furima Copilot separates model generation from application-level validation and aims to make unsupported or uncertain claims visible.
 
-## Planned MVP
+## Current implementation
 
-The first version is intended to follow a predictable, local-first workflow:
+The repository currently contains the first extraction foundation:
 
-1. **Provide inputs** — Select an item photo and optionally enter known facts such as brand, size, accessories, and defects.
-2. **Extract visible facts** — A local vision-language model identifies details it can reasonably infer from the photo. Unknown or uncertain attributes remain unknown.
-3. **Resolve missing information** — Ask the seller for essential details rather than filling gaps with guesses.
-4. **Draft a listing** — A local text model produces structured Japanese listing content based on visible and seller-confirmed facts.
-5. **Validate the output** — Use a typed schema and deterministic checks for required fields and title length. The project's current 40-character target and the marketplace's counting rules must be verified before release.
-6. **Review and edit** — Let the seller inspect, correct, and copy the draft. The MVP will not submit or publish listings automatically.
+- **LLM client abstraction:** an `LLMClient` Protocol separates application logic from the inference provider.
+- **Ollama integration:** `OllamaClient` sends text prompts and optional images to Ollama and captures generated text, completion information, token counts, and timing data.
+- **Typed item-facts schema:** Pydantic models define attributes such as category, brand, colour, material, size, condition, and visible defects.
+- **Evidence and uncertainty rules:** an unavailable attribute uses `null` with confidence `0`; a populated attribute must include evidence. Unknown-word placeholders and extra fields are rejected.
+- **Two generation modes:** the extraction function can pass a JSON Schema to Ollama or use prompt-specified JSON without the schema constraint.
+- **Validation and failure reporting:** model output is parsed with Pydantic. Invalid or truncated responses return an `Extraction` result with an error instead of being treated as successful facts.
+- **Automated tests:** fake clients test the application and provider-adapter behavior without requiring live model inference for every test.
 
-Price guidance is **optional** and will only be considered if a defensible, reproducible source of comparable data is available.
+### Current extraction flow
 
-## Design principles
+```text
+Item photo + extraction prompt
+              |
+              v
+       extract_facts()
+              |
+              v
+         LLMClient
+              |
+       +------+------+
+       |             |
+ JSON Schema      Prompt-only
+ constrained       JSON mode
+       |             |
+       +------+------+
+              |
+              v
+        OllamaClient
+              |
+              v
+       Model response
+              |
+              v
+   Truncation + Pydantic
+        validation
+              |
+       +------+------+
+       |             |
+   Valid facts    Failure reason
+```
 
-- **Ground claims in evidence.** Do not silently invent item attributes.
-- **Represent uncertainty.** Mark unknown fields and ask follow-up questions when needed.
-- **Validate with code.** Do not rely on prompting alone to enforce output structure or length constraints.
-- **Keep a human in the loop.** The seller reviews and edits every draft.
-- **Evaluate before claiming quality.** Report observed results and limitations rather than relying on selected demos.
-- **Protect privacy.** The MVP is designed so item photos do not need to leave the user's machine; avoid silently retaining photos or drafts in logs.
-- **Prefer a workflow over unnecessary autonomy.** Add agent-like decisions only when a clear requirement justifies them.
+The same Pydantic validation step is applied after either generation mode. This is intentional: generation constraints can improve format adherence, but the application must still validate the response it receives.
 
-## Planned evaluation
+## Structured generation: what has and has not been established
 
-The project plans to build a manually reviewed set of approximately **40–60 item photos** with expected facts and labels. The first baseline will measure separate dimensions rather than collapsing quality into one score:
+A prototype experiment was added using **Qwen3-VL 4B Instruct**, comparing JSON Schema-constrained generation with prompt-specified JSON generation.
 
-| Measure | What it checks |
+The code paths and application behavior have also been tested with fake clients. Those automated tests verify that the schema is passed only in constrained mode, that output is parsed and validated, and that failures such as malformed or truncated responses are reported.
+
+**This is not yet a systematic model benchmark.** The project has not established comparative performance across a fixed, reviewed image set. Parsing success rates, factual accuracy, latency, and token usage still need to be measured consistently before drawing conclusions about which mode is more reliable.
+
+A key distinction: schema validity is not factual correctness. A model can return a perfectly valid object while making an unsupported claim about the item.
+
+## Technology
+
+| Area | Current choice |
 | --- | --- |
-| Schema validity | Whether the raw model output follows the expected structure |
-| Title validity | Whether titles pass the configured length check |
-| Groundedness | How often the output includes unsupported claims |
-| Category quality | Top-1 accuracy against reviewed labels |
-| Japanese quality | Human review of naturalness, clarity, and factual fidelity |
-| Performance | Response time and resource use on the target machine |
-| Price quality | Error only if a defensible reference dataset becomes available |
+| Language | Python 3.12+ |
+| Dependency and project management | uv |
+| Local inference integration | Ollama |
+| Model experiment | Qwen3-VL 4B Instruct |
+| Data contracts and validation | Pydantic |
+| Automated tests | pytest |
+| Linting and formatting | Ruff |
+| Tokenization experiment | tiktoken and Hugging Face tokenizers |
 
-The evaluation set and thresholds should remain fixed when comparing versions. Human review remains important, especially for Japanese quality and factual accuracy. These metrics have not been measured yet.
+Model choice remains an experimental decision. Quality, Japanese performance, latency, memory use, and hardware requirements need to be evaluated before selecting a production configuration.
 
-## Technology direction
+## Development roadmap
 
-The initial implementation is planned around:
+### Implemented
 
-- **Python 3.12+**
-- **uv** for project and dependency management
-- **Ollama** for local model inference
-- **Pydantic** for structured output validation
-- **pytest** for automated tests
-- **Ruff** for linting
+- [x] Define the problem, initial requirements, and project scope.
+- [x] Create the Python package scaffold and dependency configuration.
+- [x] Define typed item-facts models with evidence and uncertainty validation.
+- [x] Introduce an LLM client Protocol and an Ollama adapter.
+- [x] Implement image-based fact extraction with constrained and prompt-only JSON modes.
+- [x] Validate model responses and report malformed or truncated output.
+- [x] Add automated tests using fake clients.
+- [x] Record the initial structured-output experiment and its limitations.
 
-Qwen3-VL 4B and a small local text model are candidates to benchmark, not pre-selected winners. Model choice will depend on measured quality, latency, memory use, Japanese output quality, and the available hardware.
+### Next
 
-## Development status
+- [ ] Run a controlled comparison on a fixed, manually reviewed set of item photos.
+- [ ] Measure parse/schema pass rate, field-level factual accuracy, unsupported claims, latency, and token usage.
+- [ ] Review confidence behavior; do not interpret model-reported confidence as a calibrated probability.
+- [ ] Improve extraction prompts and document representative failure cases.
+- [ ] Build the seller-confirmed facts and missing-information workflow.
+- [ ] Implement Japanese listing generation from validated and seller-confirmed facts.
+- [ ] Add deterministic listing checks and a human review/editing interface.
+- [ ] Document reproducible results, hardware, model settings, and limitations.
 
-- [x] Define the initial problem and product requirements in [`docs/PRD.md`](docs/PRD.md)
-- [x] Create the Python package scaffold and dependency configuration
-- [ ] Define the input and output schemas
-- [ ] Build a reproducible local inference path
-- [ ] Implement fact extraction and explicit uncertainty handling
-- [ ] Generate structured Japanese drafts
-- [ ] Add deterministic validation and seller review
-- [ ] Create reviewed evaluation fixtures and establish a baseline
-- [ ] Document measured results, known failure cases, and limitations
+## Evaluation approach
 
-The checklist reflects the current development plan and will be updated as the project progresses.
+The planned evaluation set will contain manually reviewed item photos with expected attributes. Both generation modes should receive the same inputs and settings wherever possible.
+
+| Metric | What it measures |
+| --- | --- |
+| Parse / schema pass rate | Share of raw model responses accepted by the parser and Pydantic schema |
+| Field-level accuracy | Whether extracted attributes match the reviewed reference facts |
+| Evidence support | Whether each populated attribute is actually supported by the image |
+| Unsupported-claim rate | Frequency of attributes asserted without sufficient visual evidence |
+| Unknown handling | Whether attributes that cannot be established are left unavailable |
+| Latency and token usage | Inference cost and response time under recorded settings |
+| Japanese listing quality | Human review of naturalness, clarity, and factual fidelity once drafting is implemented |
+
+The dataset, prompts, model version, and inference settings should be held constant during comparisons. Results should be reported by metric rather than collapsed into a single score. **No benchmark results are claimed at this stage.**
 
 ## Getting started
 
@@ -88,43 +134,55 @@ The checklist reflects the current development plan and will be updated as the p
 
 - Python 3.12 or newer
 - [uv](https://docs.astral.sh/uv/)
-- [Ollama](https://ollama.com/) will be needed when local model inference is implemented
+- [Ollama](https://ollama.com/) for live local inference
 
-### Set up the current scaffold
-
-Clone the repository and install the declared dependencies:
+### Set up the project
 
 ```bash
 git clone https://github.com/Prashant-4527/furima-copilot.git
 cd furima-copilot
-uv sync
+uv sync --group dev
 ```
 
-The current command-line entry point is still a placeholder smoke test:
+Run the automated test suite:
 
 ```bash
-uv run mercari-smart-listing-agent
+uv run pytest
 ```
 
-At this stage, it only prints a greeting; it does **not** generate a listing yet. The command name and package metadata will be aligned with the Furima Copilot name as implementation proceeds.
+Run Ruff checks:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+The current command-line entry point is a scaffold placeholder; it does **not** provide a complete listing-generation workflow yet. Live extraction also requires a running Ollama service and a locally available compatible model. The exact model and runtime settings should be recorded when running experiments.
 
 ## Scope and limitations
 
-The MVP explicitly excludes:
+The current project does not:
 
-- Scraping Mercari or other marketplaces for listings or pricing data
-- Automatic publishing, account actions, or direct Mercari integration
-- Claims of guaranteed authenticity, safety, or defect-free condition from a photo alone
-- An authoritative market price without defensible comparison data
-- A guarantee of perfect Japanese, marketplace compliance, or improved sales
-- An autonomous workflow that acts without seller confirmation
+- Scrape Mercari or collect marketplace listings for price prediction.
+- Publish listings, access seller accounts, or integrate with Mercari.
+- Guarantee authenticity, safety, or the absence of defects from photos.
+- Treat model-generated confidence as a calibrated probability.
+- Claim that valid structured output guarantees correct extracted facts.
+- Claim benchmarked superiority of schema-constrained generation over prompt-only JSON.
+- Guarantee perfect Japanese, marketplace compliance, or improved sales.
 
-Marketplace requirements and title-counting rules must be checked against current official guidance before release.
+Marketplace requirements and listing constraints must be checked against current official guidance before release.
+
+## Engineering decisions
+
+Important design choices and their rationale are documented in [Architecture Decision Records](docs/adr/) and the [development log](docs/devlog.md). The structured-output notes explain the distinction between generation constraints and application-level validation.
 
 ## Why this project?
 
-This is a project-based learning effort focused on practical AI engineering: model integration, structured generation, validation, evaluation, privacy, and product trade-offs. The aim is to make decisions that can be explained and tested—not simply to assemble a long list of AI components.
+Furima Copilot is a hands-on exploration of practical AI engineering: model integration, typed interfaces, structured generation, deterministic validation, testing, evaluation design, and responsible handling of uncertain model outputs.
+
+The goal is to build a system whose behavior can be inspected, tested, and explained—not simply one that produces convincing text.
 
 ## Disclaimer
 
-Furima Copilot is an independent portfolio project for learning and experimentation. Mercari is a third-party marketplace; this repository does not represent an official Mercari product, partnership, or integration.
+Furima Copilot is an independent learning and portfolio project. Mercari is a third-party marketplace; this repository is not an official Mercari product, partnership, or integration.
