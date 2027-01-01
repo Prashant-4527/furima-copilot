@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from msla.llm.client import OllamaClient
+from msla.client import OllamaClient
 
 
 class FakeOllama:
@@ -51,3 +51,12 @@ def test_json_schema_is_sent_as_format():
     client.generate("hi")
     assert fake.calls[0]["format"] == schema
     assert fake.calls[1]["format"] is None
+
+
+def test_num_ctx_is_sent_only_when_given():
+    fake = FakeOllama()
+    client = OllamaClient("m", client=fake)
+    client.generate("hi", num_ctx=8192)
+    client.generate("hi")
+    assert fake.calls[0]["options"]["num_ctx"] == 8192
+    assert "num_ctx" not in fake.calls[1]["options"]

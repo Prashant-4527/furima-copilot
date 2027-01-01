@@ -5,7 +5,7 @@ from pathlib import Path
 
 import ollama
 
-MODEL = "qwen3-v1:4b-instruct"
+MODEL = "qwen3-vl:4b-instruct"
 PROMPT = (
     "You are helping a seller list a second-hand item. "
     "Describe only what is visible in the photo: item type, colour, material, "

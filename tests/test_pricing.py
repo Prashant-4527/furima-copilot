@@ -1,6 +1,6 @@
 import pytest
 
-from msla.llm.pricing import Price, estimate_cost
+from msla.pricing import Price, estimate_cost
 
 PRICE = Price(
     "test",

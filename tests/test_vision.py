@@ -1,9 +1,11 @@
 import json
 
+import pytest
 from helpers import good_facts
 
-from msla.llm.results import LLMResult, Usage
-from msla.vision import extract_facts
+from msla.prompts import load_prompt
+from msla.results import LLMResult, Usage
+from msla.vision import MAX_PHOTOS, extract_facts
 
 
 class FakeClient:
@@ -15,7 +17,14 @@ class FakeClient:
         self.calls = []
 
     def generate(
-        self, prompt, *, images=None, temperature=0.0, max_tokens=None, json_schema=None
+        self,
+        prompt,
+        *,
+        images=None,
+        temperature=0.0,
+        max_tokens=None,
+        num_ctx=None,
+        json_schema=None,
     ):
         self.calls.append(
             {"prompt": prompt, "json_schema": json_schema, "images": images}
@@ -67,3 +76,18 @@ def test_schema_is_sent_only_when_constrained():
     assert fake.calls[1]["json_schema"] is None
     # The prompt shows the schema text in both modes.
     assert '"additionalProperties"' in fake.calls[1]["prompt"]
+
+
+def test_prompt_is_rendered_with_photo_count_and_reported():
+    fake = FakeClient(json.dumps(good_facts()))
+    out = extract_facts(
+        fake, ["a.jpg", "b.jpg"], prompt=load_prompt("extract_facts", "v2")
+    )
+    assert "2 photo(s)" in fake.calls[0]["prompt"]
+    assert out.prompt_ref.startswith("extract_facts/v2@")
+
+
+@pytest.mark.parametrize("count", [0, MAX_PHOTOS + 1])
+def test_wrong_number_of_photos_is_refused(count):
+    with pytest.raises(ValueError):
+        extract_facts(FakeClient("{}"), ["a.jpg"] * count)

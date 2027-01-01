@@ -5,15 +5,13 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from msla.llm.client import LLMClient
-from msla.llm.results import LLMResult
+from msla.client import LLMClient
+from msla.prompts import Prompt, load_prompt
+from msla.results import LLMResult
 from msla.schemas import ItemFacts
 
-PROMPT = """You are helping a Mercari seller list one item. Look only at the photos.
-Fill in the facts below. Use null for anything you cannot see, and never guess a brand or size.
-For every value, quote the evidence you can see (for example the text on the tag) and give a confidence from 0 to 1.
-Return only JSON that matches this schema:
-{schema}"""
+MAX_PHOTOS = 4
+DEFAULT_PROMPT = ("extract_facts", "v2")
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +21,7 @@ class Extraction:
     facts: ItemFacts | None
     result: LLMResult
     error: str | None = None
+    prompt_ref: str = ""
 
     @property
     def ok(self) -> bool:
@@ -33,27 +32,34 @@ def extract_facts(
     client: LLMClient,
     images: list[str],
     *,
+    prompt: Prompt | None = None,
     constrained: bool = True,
     max_tokens: int = 1024,
+    num_ctx: int | None = None,
 ) -> Extraction:
+    if not 1 <= len(images) <= MAX_PHOTOS:
+        raise ValueError(f"expected 1 to {MAX_PHOTOS} photos, got {len(images)}")
+    prompt = prompt or load_prompt(*DEFAULT_PROMPT)
     schema = ItemFacts.model_json_schema()
-    prompt = PROMPT.format(schema=json.dumps(schema, ensure_ascii=False))
+    text = prompt.render(
+        schema=json.dumps(schema, ensure_ascii=False), photo_count=len(images)
+    )
     result = client.generate(
-        prompt,
+        text,
         images=images,
         temperature=0.0,
         max_tokens=max_tokens,
+        num_ctx=num_ctx,
         json_schema=schema if constrained else None,
     )
     if result.truncated:
-        return Extraction(
-            None, result, "truncated: hit max_tokens before the JSON was complete"
-        )
+        error = "truncated: hit max_tokens before the JSON was complete"
+        return Extraction(None, result, error, prompt.ref)
     try:
         facts = ItemFacts.model_validate_json(_strip_code_fence(result.text))
     except ValidationError as exc:
-        return Extraction(None, result, _summarise(exc))
-    return Extraction(facts, result)
+        return Extraction(None, result, _summarise(exc), prompt.ref)
+    return Extraction(facts, result, None, prompt.ref)
 
 
 def _strip_code_fence(text: str) -> str:

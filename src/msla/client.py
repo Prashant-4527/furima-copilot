@@ -4,7 +4,7 @@ from typing import Protocol
 
 import ollama
 
-from msla.llm.results import LLMResult, Usage
+from msla.results import LLMResult, Usage
 
 NANOSECONDS = 1_000_000_000
 
@@ -19,6 +19,7 @@ class LLMClient(Protocol):
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
+        num_ctx: int | None = None,
         json_schema: dict | None = None,
     ) -> LLMResult: ...
 
@@ -35,11 +36,14 @@ class OllamaClient:
         images: list[str] | None = None,
         temperature: float = 0.0,
         max_tokens: int | None = None,
+        num_ctx: int | None = None,
         json_schema: dict | None = None,
     ) -> LLMResult:
         options: dict[str, float | int] = {"temperature": temperature}
         if max_tokens is not None:
             options["num_predict"] = max_tokens
+        if num_ctx is not None:
+            options["num_ctx"] = num_ctx
 
         message: dict = {"role": "user", "content": prompt}
         if images:
