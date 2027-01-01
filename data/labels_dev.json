@@ -1,0 +1,4 @@
+{
+  "1": {"category": ["wallet"], "brand": null, "colour": ["black"], "material": ["leather"], "size": null},
+  "2": {"category": ["t-shirt", "shirt"], "brand": ["uniqlo"], "colour": ["blue", "navy"], "material": null, "size": ["M"]}
+}
